@@ -25,16 +25,19 @@ npm start
 | `SUCCESS_RATE` | 0.9 | 成功概率 |
 | `DB_PATH` | `./data/registrations.db` | 数据库路径 |
 
-## 挂 GitHub 给别人访问
+## 线上仓库（已创建）
 
-GitHub **Pages 只能放静态页**，名额和手机号校验必须在服务端，请用 **Render（免费）连 GitHub 仓库**：
+代码在：**https://github.com/zzh-zc/registration-slot-20**
 
-1. 在 GitHub 新建仓库，把本目录 `registration-link` 下的文件推上去（可只推这个文件夹作为仓库根目录）。
-2. 打开 [Render](https://render.com) → **New** → **Blueprint** 或 **Web Service**，连接该仓库。
-3. 若用本仓库自带的 `render.yaml`：选 **Apply Blueprint**，会自动挂载磁盘到 `data/`，名额数据重启不丢。
-4. 部署完成后，Render 会给一个地址，例如 `https://registration-link-xxxx.onrender.com`，**把这个链接发给别人即可**。
+## 一键永久部署（推荐，约 2 分钟）
 
-> 免费实例一段时间无访问会休眠，首屏可能慢几秒，属正常现象。
+GitHub Pages 不能跑报名接口，请用 Render 免费托管（自带 `render.yaml`，名额数据落盘）：
+
+**[👉 点此一键部署到 Render](https://render.com/deploy?repo=https://github.com/zzh-zc/registration-slot-20)**
+
+登录 Render → 授权 GitHub → 点 **Apply**，完成后会得到 `https://registration-slot-20.onrender.com` 这类地址，**发给参与者即可**。
+
+> 免费实例闲置会休眠，首次打开可能要等几秒。
 
 ## 管理说明
 

@@ -6,7 +6,9 @@ const Database = require('better-sqlite3');
 const PORT = Number(process.env.PORT) || 3000;
 const TOTAL_SLOTS = Number(process.env.TOTAL_SLOTS) || 20;
 const SUCCESS_RATE = Number(process.env.SUCCESS_RATE) || 0.9;
-const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'data', 'registrations.db');
+const DB_PATH =
+	process.env.DB_PATH ||
+	path.join(process.env.VERCEL ? '/tmp' : __dirname, 'data', 'registrations.db');
 
 fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
 
