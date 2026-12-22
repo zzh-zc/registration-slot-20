@@ -40,6 +40,13 @@
       <p class="refresh-hint">每 5 秒自动刷新 · <button type="button" class="link-btn" id="logoutBtn">退出</button></p>
       <button type="button" id="copyNamesBtn" class="copy-names-btn" disabled>一键复制全部姓名</button>
       <p id="copyToast" class="copy-toast hidden" role="status">已复制到剪贴板</p>
+      <button type="button" id="copyPublicCluesBtn" class="copy-names-btn">一键复制三条公共线索</button>
+      <button type="button" id="resetGameBtn" class="copy-names-btn reset-btn">重置本局数据</button>
+      <section class="host-box">
+        <h3>群聊发布顺序</h3>
+        <ol id="publicClueList" class="clue-list"></ol>
+        <p id="hostAnswer" class="host-answer"></p>
+      </section>
       <ol id="successList" class="name-list"></ol>
       <p id="emptyTip" class="empty hidden">暂无成功报名</p>
     </section>

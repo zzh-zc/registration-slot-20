@@ -14,9 +14,14 @@ const statRemain = document.getElementById('statRemain');
 const statFailed = document.getElementById('statFailed');
 const copyNamesBtn = document.getElementById('copyNamesBtn');
 const copyToast = document.getElementById('copyToast');
+const copyPublicCluesBtn = document.getElementById('copyPublicCluesBtn');
+const resetGameBtn = document.getElementById('resetGameBtn');
+const publicClueList = document.getElementById('publicClueList');
+const hostAnswer = document.getElementById('hostAnswer');
 
 let pollTimer = null;
 let lastSuccessList = [];
+let lastPublicClues = [];
 let copyToastTimer = null;
 
 function showGateError(msg) {
@@ -41,6 +46,8 @@ function setToken(t) {
 }
 
 function renderList(items) {
+  lastSuccessList = items || [];
+  copyNamesBtn.disabled = lastSuccessList.length === 0;
   successList.innerHTML = '';
   if (!items || items.length === 0) {
     emptyTip.classList.remove('hidden');
@@ -51,13 +58,70 @@ function renderList(items) {
     const li = document.createElement('li');
     const nameSpan = document.createElement('span');
     nameSpan.textContent = row.name;
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    const code =
+      row.agentCode && row.agentName ? `${row.agentCode}${row.agentName}` : '—';
+    const role =
+      row.gameRole === 'traitor' ? '内奸' : row.gameRole === 'loyal' ? '忠臣' : '—';
+    meta.textContent = `代号 ${code} · ${role}`;
     const timeSpan = document.createElement('span');
     timeSpan.className = 'time';
     timeSpan.textContent = formatTime(row.createdAt);
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'copy-one';
+    copyBtn.textContent = '复制';
+    copyBtn.addEventListener('click', () => copyText(row.name));
     li.appendChild(nameSpan);
     li.appendChild(timeSpan);
+    li.appendChild(copyBtn);
+    li.appendChild(meta);
     successList.appendChild(li);
   }
+}
+
+function showCopyToast() {
+  copyToast.classList.remove('hidden');
+  if (copyToastTimer) {
+    clearTimeout(copyToastTimer);
+  }
+  copyToastTimer = setTimeout(() => {
+    copyToast.classList.add('hidden');
+  }, 2000);
+}
+
+async function copyText(text) {
+  const value = String(text || '').trim();
+  if (!value) {
+    return;
+  }
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(value);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = value;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    showCopyToast();
+  } catch {
+    window.prompt('请手动复制：', value);
+  }
+}
+
+function copyAllNames() {
+  const lines = lastSuccessList.map((r) => r.name).filter(Boolean);
+  if (lines.length === 0) {
+    return;
+  }
+  copyText(lines.join('\n'));
 }
 
 function formatTime(iso) {
@@ -100,7 +164,25 @@ async function refreshDashboard() {
   statUsed.textContent = String(data.used);
   statRemain.textContent = String(data.remaining);
   statFailed.textContent = String(data.failedAttempts);
+  lastPublicClues = data.publicClues || [];
+  renderPublicClues(lastPublicClues);
+  if (data.organizer) {
+    hostAnswer.textContent =
+      '（仅组织者）内奸代号：' +
+      (data.organizer.traitorAgentCodes || []).join('、') +
+      ' · ' +
+      (data.organizer.note || '');
+  }
   renderList(data.successList);
+}
+
+function renderPublicClues(clues) {
+  publicClueList.innerHTML = '';
+  (clues || []).forEach((text) => {
+    const li = document.createElement('li');
+    li.textContent = text;
+    publicClueList.appendChild(li);
+  });
 }
 
 function openDashboard() {
@@ -152,6 +234,34 @@ tokenInput.addEventListener('keydown', (e) => {
   }
 });
 logoutBtn.addEventListener('click', closeDashboard);
+copyNamesBtn.addEventListener('click', copyAllNames);
+copyPublicCluesBtn.addEventListener('click', () => {
+  if (lastPublicClues.length === 0) {
+    return;
+  }
+  copyText(lastPublicClues.join('\n\n'));
+});
+resetGameBtn.addEventListener('click', async () => {
+  if (!window.confirm('确定清空所有报名并重新洗牌？')) {
+    return;
+  }
+  const token = getToken();
+  try {
+    const res = await fetch('/api/game/reset', {
+      method: 'POST',
+      headers: { 'X-Stats-Token': token },
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      window.alert(data.message || '重置失败');
+      return;
+    }
+    await refreshDashboard();
+    window.alert('已重置');
+  } catch {
+    window.alert('重置失败');
+  }
+});
 
 (async function boot() {
   const saved = getToken();

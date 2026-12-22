@@ -2,6 +2,8 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
+const gameDb = require('./gameDb');
+const spy = require('./spyScenario');
 
 const PORT = Number(process.env.PORT) || 3000;
 const TOTAL_SLOTS = Number(process.env.TOTAL_SLOTS) || 10;
@@ -35,14 +37,19 @@ db.exec(`
 `);
 
 migratePhoneColumnIfNeeded(db);
+gameDb.migrateGameColumns(db);
+gameDb.ensurePool(db);
 
 const countSuccess = db.prepare(`SELECT COUNT(*) AS n FROM registrations WHERE status = 'success'`);
-const findByName = db.prepare(`SELECT name, status, message, created_at FROM registrations WHERE name = ?`);
+const findByName = db.prepare(
+	`SELECT name, status, message, created_at, agent_id, game_role, private_clue FROM registrations WHERE name = ?`
+);
 const insertRegistration = db.prepare(
-	`INSERT INTO registrations (name, status, message) VALUES (?, ?, ?)`
+	`INSERT INTO registrations (name, status, message, agent_id, game_role, private_clue) VALUES (?, ?, ?, ?, ?, ?)`
 );
 const listSuccessRegistrations = db.prepare(
-	`SELECT name, created_at AS createdAt FROM registrations WHERE status = 'success' ORDER BY created_at ASC`
+	`SELECT name, created_at AS createdAt, agent_id AS agentId, game_role AS gameRole, private_clue AS privateClue
+   FROM registrations WHERE status = 'success' ORDER BY created_at ASC`
 );
 const countFailed = db.prepare(`SELECT COUNT(*) AS n FROM registrations WHERE status = 'failed'`);
 
@@ -102,6 +109,28 @@ function isStatsAuthorized(req) {
 	return token != null && token === STATS_TOKEN;
 }
 
+function gamePayloadFromRow(row) {
+	if (!row || row.status !== 'success' || row.agent_id == null) {
+		return null;
+	}
+	const base = spy.buildAssignment(row.agent_id);
+	if (!base) {
+		return null;
+	}
+	return {
+		...base,
+		privateClue: row.game_role === 'loyal' ? row.private_clue : null,
+	};
+}
+
+function attachGameToResponse(body, row) {
+	const game = gamePayloadFromRow(row);
+	if (game) {
+		body.game = game;
+	}
+	return body;
+}
+
 app.get('/api/stats', (req, res) => {
 	if (!isStatsAuthorized(req)) {
 		return res.status(401).json({ ok: false, message: '统计口令错误或未提供' });
@@ -113,7 +142,17 @@ app.get('/api/stats', (req, res) => {
 		used,
 		remaining: remainingSlots(),
 		failedAttempts: countFailed.get().n,
-		successList: listSuccessRegistrations.all(),
+		successList: listSuccessRegistrations.all().map((row) => {
+			const agent = row.agentId ? spy.getAgent(row.agentId) : null;
+			return {
+				...row,
+				agentCode: agent ? agent.code : null,
+				agentName: agent ? agent.name : null,
+			};
+		}),
+		scenarioTitle: spy.SCENARIO_TITLE,
+		publicClues: spy.PUBLIC_CLUES,
+		organizer: spy.organizerAnswer(),
 	});
 });
 
@@ -126,6 +165,15 @@ app.get('/api/status', (_req, res) => {
 		full: used >= TOTAL_SLOTS,
 		successRate: SUCCESS_RATE,
 	});
+});
+
+app.post('/api/game/reset', (req, res) => {
+	if (!isStatsAuthorized(req)) {
+		return res.status(401).json({ ok: false, message: '统计口令错误或未提供' });
+	}
+	db.exec(`DELETE FROM registrations`);
+	gameDb.resetGame(db);
+	res.json({ ok: true, message: '已清空报名并重新洗牌代号池' });
 });
 
 app.post('/api/register', (req, res) => {
@@ -141,16 +189,21 @@ app.post('/api/register', (req, res) => {
 	const existing = findByName.get(name);
 	if (existing) {
 		const failed = existing.status !== 'success';
-		return res.json({
-			ok: true,
-			alreadyRegistered: true,
-			success: existing.status === 'success',
-			status: existing.status,
-			message: existing.message,
-			failPopup: failed && existing.message === FAIL_DRAW_MESSAGE,
-			createdAt: existing.created_at,
-			remaining: remainingSlots(),
-		});
+		return res.json(
+			attachGameToResponse(
+				{
+					ok: true,
+					alreadyRegistered: true,
+					success: existing.status === 'success',
+					status: existing.status,
+					message: existing.message,
+					failPopup: failed && existing.message === FAIL_DRAW_MESSAGE,
+					createdAt: existing.created_at,
+					remaining: remainingSlots(),
+				},
+				existing
+			)
+		);
 	}
 
 	if (countSuccess.get().n >= TOTAL_SLOTS) {
@@ -183,20 +236,48 @@ app.post('/api/register', (req, res) => {
 
 	const won = rollSuccess();
 	if (won) {
+		let assignment;
 		try {
-			insertRegistration.run(name, 'success', '报名成功！');
+			assignment = db.transaction(() => {
+				const next = gameDb.assignNextAgent(db);
+				if (!next) {
+					const err = new Error('NO_AGENT');
+					err.code = 'NO_AGENT';
+					throw err;
+				}
+				insertRegistration.run(
+					name,
+					'success',
+					'报名成功！请查看你的身份与线索。',
+					next.agentId,
+					next.role,
+					next.privateClue
+				);
+				return next;
+			})();
 		} catch (e) {
+			if (e.code === 'NO_AGENT') {
+				return res.status(503).json({
+					ok: false,
+					message: '本局夜巡代号已分配完毕，请联系组织者重置活动',
+				});
+			}
 			const again = findByName.get(name);
 			if (again) {
-				return res.json({
-					ok: true,
-					alreadyRegistered: true,
-					success: again.status === 'success',
-					status: again.status,
-					message: again.message,
-					createdAt: again.created_at,
-					remaining: remainingSlots(),
-				});
+				return res.json(
+					attachGameToResponse(
+						{
+							ok: true,
+							alreadyRegistered: true,
+							success: again.status === 'success',
+							status: again.status,
+							message: again.message,
+							createdAt: again.created_at,
+							remaining: remainingSlots(),
+						},
+						again
+					)
+				);
 			}
 			if (countSuccess.get().n >= TOTAL_SLOTS) {
 				insertRegistration.run(name, 'failed', '名额已满，感谢关注');
@@ -211,14 +292,20 @@ app.post('/api/register', (req, res) => {
 			}
 			throw e;
 		}
-		return res.json({
-			ok: true,
-			alreadyRegistered: false,
-			success: true,
-			status: 'success',
-			message: '报名成功！',
-			remaining: remainingSlots(),
-		});
+		const row = findByName.get(name);
+		return res.json(
+			attachGameToResponse(
+				{
+					ok: true,
+					alreadyRegistered: false,
+					success: true,
+					status: 'success',
+					message: '报名成功！请查看你的身份与线索。',
+					remaining: remainingSlots(),
+				},
+				row
+			)
+		);
 	}
 
 	insertRegistration.run(name, 'failed', FAIL_DRAW_MESSAGE);

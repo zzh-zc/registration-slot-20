@@ -33,6 +33,41 @@ function hideFailModal() {
 failModalOk.addEventListener('click', hideFailModal);
 failModal.querySelector('.modal-mask').addEventListener('click', hideFailModal);
 
+const gameModal = document.getElementById('gameModal');
+const gameRoleBadge = document.getElementById('gameRoleBadge');
+const gameAgentLine = document.getElementById('gameAgentLine');
+const gameClueText = document.getElementById('gameClueText');
+const gameModalOk = document.getElementById('gameModalOk');
+
+function showGameModal(game) {
+  if (!game) {
+    return;
+  }
+  gameRoleBadge.textContent = game.roleLabel;
+  gameRoleBadge.className = 'role-badge ' + (game.role === 'traitor' ? 'traitor' : 'loyal');
+  gameAgentLine.textContent =
+    '你的代号：' + game.agentCode + ' ' + game.agentName + '（' + (game.scenarioTitle || '686夜巡') + '）';
+  if (game.role === 'traitor') {
+    gameClueText.textContent = game.traitorHint || '你是内奸。无私有线索。';
+  } else {
+    gameClueText.textContent = game.privateClue || '暂无私有线索，请等待群主发布公共线索。';
+  }
+  gameModal.classList.remove('hidden');
+}
+
+function hideGameModal() {
+  gameModal.classList.add('hidden');
+}
+
+gameModalOk.addEventListener('click', hideGameModal);
+gameModal.querySelector('.game-modal-mask').addEventListener('click', hideGameModal);
+
+function maybeShowGame(data) {
+  if (data.success && data.game) {
+    showGameModal(data.game);
+  }
+}
+
 function showResult(kind, text) {
   resultEl.classList.remove('hidden', 'success', 'fail', 'info');
   resultEl.classList.add(kind);
@@ -73,6 +108,7 @@ async function lookupCachedName() {
         data.success ? 'success' : 'fail',
         data.message + (data.createdAt ? `（${data.createdAt}）` : '')
       );
+      maybeShowGame(data);
       if (!data.success && data.failPopup) {
         showFailModal(data.message);
       }
@@ -111,6 +147,7 @@ form.addEventListener('submit', async (e) => {
     localStorage.setItem(STORAGE_KEY, name);
     nameInput.readOnly = true;
     showResult(data.success ? 'success' : 'fail', data.message);
+    maybeShowGame(data);
     if (!data.success && data.failPopup) {
       showFailModal(data.message);
     }

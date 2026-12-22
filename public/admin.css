@@ -124,6 +124,46 @@
   text-align: center;
 }
 
+.name-list .meta {
+  font-size: 0.75rem;
+  color: var(--muted);
+  flex: 1 1 100%;
+  margin-left: 40px;
+}
+
+.host-box {
+  margin: 16px 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.2);
+  text-align: left;
+}
+
+.host-box h3 {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+}
+
+.clue-list {
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: #bfdbfe;
+}
+
+.host-answer {
+  margin: 10px 0 0;
+  font-size: 0.78rem;
+  color: #fca5a5;
+}
+
+.reset-btn {
+  background: rgba(248, 113, 113, 0.15);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #fecaca;
+}
+
 .name-list .copy-one {
   flex: 0 0 auto;
   width: auto;

@@ -25,9 +25,21 @@
       <button type="submit" id="submitBtn">立即报名</button>
     </form>
 
-    <p id="hint" class="hint">每个姓名仅可报名一次。剩余名额保存在服务器上，所有人看到的是同一份数据（约每 4 秒自动刷新）。</p>
+    <p id="hint" class="hint">报名成功者将随机获得「夜巡代号」与身份（忠臣/内奸）。忠臣可见一条私有线索；内奸无私有线索。群主将分三次发布公共线索，请勿在群内泄露身份页截图。</p>
     <div id="result" class="result hidden" role="status"></div>
   </main>
+
+  <div id="gameModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="gameModalTitle">
+    <div class="modal-mask game-modal-mask"></div>
+    <div class="modal-panel game-panel">
+      <h2 id="gameModalTitle">夜巡身份</h2>
+      <p id="gameRoleBadge" class="role-badge"></p>
+      <p id="gameAgentLine" class="game-agent"></p>
+      <p id="gameClueText" class="game-clue"></p>
+      <p class="game-warn">勿将本页截图发群；公共线索由群主定时发布。</p>
+      <button type="button" id="gameModalOk" class="modal-btn">记住了</button>
+    </div>
+  </div>
 
   <div id="failModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="failModalTitle">
     <div class="modal-mask"></div>
