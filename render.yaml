@@ -9,7 +9,7 @@ services:
       - key: NODE_VERSION
         value: 20
       - key: TOTAL_SLOTS
-        value: "20"
+        value: "15"
       - key: SUCCESS_RATE
         value: "0.65"
       - key: STATS_TOKEN
