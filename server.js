@@ -20,7 +20,7 @@ const db = new Database(DB_PATH);
 db.pragma('journal_mode = WAL');
 db.exec(`
   CREATE TABLE IF NOT EXISTS registrations (
-    phone TEXT PRIMARY KEY,
+    name TEXT PRIMARY KEY,
     status TEXT NOT NULL CHECK (status IN ('success', 'failed')),
     message TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -28,21 +28,45 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_reg_status ON registrations(status);
 `);
 
+migratePhoneColumnIfNeeded(db);
+
 const countSuccess = db.prepare(`SELECT COUNT(*) AS n FROM registrations WHERE status = 'success'`);
-const findByPhone = db.prepare(`SELECT phone, status, message, created_at FROM registrations WHERE phone = ?`);
+const findByName = db.prepare(`SELECT name, status, message, created_at FROM registrations WHERE name = ?`);
 const insertRegistration = db.prepare(
-	`INSERT INTO registrations (phone, status, message) VALUES (?, ?, ?)`
+	`INSERT INTO registrations (name, status, message) VALUES (?, ?, ?)`
 );
 
-function normalizePhone(raw) {
+function migratePhoneColumnIfNeeded(database) {
+	const cols = database.prepare(`PRAGMA table_info(registrations)`).all();
+	const hasPhone = cols.some((c) => c.name === 'phone');
+	const hasName = cols.some((c) => c.name === 'name');
+	if (hasPhone && !hasName) {
+		database.exec(`ALTER TABLE registrations RENAME COLUMN phone TO name`);
+	}
+}
+
+function normalizeName(raw) {
 	if (raw == null) {
 		return null;
 	}
-	const digits = String(raw).replace(/\D/g, '');
-	if (!/^1\d{10}$/.test(digits)) {
+	const s = String(raw).trim().replace(/\s+/g, ' ');
+	if (s.length < 2 || s.length > 20) {
 		return null;
 	}
-	return digits;
+	if (!/^[\u4e00-\u9fa5a-zA-Z·]{2,20}$/.test(s)) {
+		return null;
+	}
+	return s;
+}
+
+function resolveNameFromBody(body) {
+	if (!body || typeof body !== 'object') {
+		return null;
+	}
+	if (body.name != null) {
+		return normalizeName(body.name);
+	}
+	return normalizeName(body.phone);
 }
 
 function remainingSlots() {
@@ -66,16 +90,16 @@ app.get('/api/status', (_req, res) => {
 });
 
 app.post('/api/register', (req, res) => {
-	const phone = normalizePhone(req.body && req.body.phone);
-	if (!phone) {
+	const name = resolveNameFromBody(req.body);
+	if (!name) {
 		return res.status(400).json({
 			ok: false,
-			code: 'INVALID_PHONE',
-			message: '请输入有效的 11 位大陆手机号',
+			code: 'INVALID_NAME',
+			message: '请输入 2～20 个字的姓名（中文或英文）',
 		});
 	}
 
-	const existing = findByPhone.get(phone);
+	const existing = findByName.get(name);
 	if (existing) {
 		return res.json({
 			ok: true,
@@ -90,9 +114,9 @@ app.post('/api/register', (req, res) => {
 
 	if (countSuccess.get().n >= TOTAL_SLOTS) {
 		try {
-			insertRegistration.run(phone, 'failed', '名额已满，感谢关注');
+			insertRegistration.run(name, 'failed', '名额已满，感谢关注');
 		} catch (e) {
-			const again = findByPhone.get(phone);
+			const again = findByName.get(name);
 			if (again) {
 				return res.json({
 					ok: true,
@@ -119,9 +143,9 @@ app.post('/api/register', (req, res) => {
 	const won = rollSuccess();
 	if (won) {
 		try {
-			insertRegistration.run(phone, 'success', '报名成功！');
+			insertRegistration.run(name, 'success', '报名成功！');
 		} catch (e) {
-			const again = findByPhone.get(phone);
+			const again = findByName.get(name);
 			if (again) {
 				return res.json({
 					ok: true,
@@ -134,7 +158,7 @@ app.post('/api/register', (req, res) => {
 				});
 			}
 			if (countSuccess.get().n >= TOTAL_SLOTS) {
-				insertRegistration.run(phone, 'failed', '名额已满，感谢关注');
+				insertRegistration.run(name, 'failed', '名额已满，感谢关注');
 				return res.json({
 					ok: true,
 					alreadyRegistered: false,
@@ -156,13 +180,13 @@ app.post('/api/register', (req, res) => {
 		});
 	}
 
-	insertRegistration.run(phone, 'failed', '报名未成功，请下次再试（本手机号已参与，不可重复提交）');
+	insertRegistration.run(name, 'failed', '报名未成功，请下次再试（该姓名已参与，不可重复提交）');
 	return res.json({
 		ok: true,
 		alreadyRegistered: false,
 		success: false,
 		status: 'failed',
-		message: '报名未成功，请下次再试（本手机号已参与，不可重复提交）',
+		message: '报名未成功，请下次再试（该姓名已参与，不可重复提交）',
 		remaining: remainingSlots(),
 	});
 });

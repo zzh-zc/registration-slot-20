@@ -1,12 +1,12 @@
 const form = document.getElementById('form');
-const phoneInput = document.getElementById('phone');
+const nameInput = document.getElementById('name');
 const submitBtn = document.getElementById('submitBtn');
 const resultEl = document.getElementById('result');
 const remainingEl = document.getElementById('remaining');
 const totalEl = document.getElementById('total');
 const meterFill = document.getElementById('meterFill');
 
-const STORAGE_KEY = 'registration_phone_v1';
+const STORAGE_KEY = 'registration_name_v1';
 
 function showResult(kind, text) {
   resultEl.classList.remove('hidden', 'success', 'fail', 'info');
@@ -27,19 +27,19 @@ async function refreshStatus() {
   }
 }
 
-async function lookupCachedPhone() {
+async function lookupCachedName() {
   const cached = localStorage.getItem(STORAGE_KEY);
   if (!cached) {
     return;
   }
-  phoneInput.value = cached;
-  phoneInput.readOnly = true;
+  nameInput.value = cached;
+  nameInput.readOnly = true;
   submitBtn.disabled = true;
   try {
     const res = await fetch('/api/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone: cached }),
+      body: JSON.stringify({ name: cached }),
     });
     const data = await res.json();
     if (data.alreadyRegistered) {
@@ -49,7 +49,7 @@ async function lookupCachedPhone() {
       );
     }
   } catch {
-    showResult('info', '已在本机记录手机号，请刷新后查看结果');
+    showResult('info', '已在本机记录姓名，请刷新后查看结果');
   }
 }
 
@@ -60,11 +60,12 @@ form.addEventListener('submit', async (e) => {
   }
   submitBtn.disabled = true;
   showResult('info', '提交中…');
+  const name = nameInput.value.trim().replace(/\s+/g, ' ');
   try {
     const res = await fetch('/api/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone: phoneInput.value.trim() }),
+      body: JSON.stringify({ name }),
     });
     const data = await res.json();
     if (!res.ok) {
@@ -72,8 +73,8 @@ form.addEventListener('submit', async (e) => {
       submitBtn.disabled = false;
       return;
     }
-    localStorage.setItem(STORAGE_KEY, phoneInput.value.replace(/\D/g, '').slice(0, 11));
-    phoneInput.readOnly = true;
+    localStorage.setItem(STORAGE_KEY, name);
+    nameInput.readOnly = true;
     showResult(data.success ? 'success' : 'fail', data.message);
     await refreshStatus();
     if (!data.success && !data.alreadyRegistered) {
@@ -92,4 +93,4 @@ form.addEventListener('submit', async (e) => {
 refreshStatus().catch(() => {
   remainingEl.textContent = '?';
 });
-lookupCachedPhone();
+lookupCachedName();
