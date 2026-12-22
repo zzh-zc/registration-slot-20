@@ -11,7 +11,7 @@ services:
       - key: TOTAL_SLOTS
         value: "20"
       - key: SUCCESS_RATE
-        value: "0.9"
+        value: "0.8"
       - key: STATS_TOKEN
         generateValue: true
     disk:

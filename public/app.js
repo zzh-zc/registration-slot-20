@@ -17,6 +17,22 @@ try {
 const STATUS_POLL_MS = 4000;
 let hasLocalRegistration = false;
 
+const failModal = document.getElementById('failModal');
+const failModalText = document.getElementById('failModalText');
+const failModalOk = document.getElementById('failModalOk');
+
+function showFailModal(text) {
+  failModalText.textContent = text || '报名失败，找686领鸡蛋';
+  failModal.classList.remove('hidden');
+}
+
+function hideFailModal() {
+  failModal.classList.add('hidden');
+}
+
+failModalOk.addEventListener('click', hideFailModal);
+failModal.querySelector('.modal-mask').addEventListener('click', hideFailModal);
+
 function showResult(kind, text) {
   resultEl.classList.remove('hidden', 'success', 'fail', 'info');
   resultEl.classList.add(kind);
@@ -57,6 +73,9 @@ async function lookupCachedName() {
         data.success ? 'success' : 'fail',
         data.message + (data.createdAt ? `（${data.createdAt}）` : '')
       );
+      if (!data.success && data.failPopup) {
+        showFailModal(data.message);
+      }
     }
   } catch {
     showResult('info', '已在本机记录姓名，请刷新后查看结果');
@@ -92,6 +111,9 @@ form.addEventListener('submit', async (e) => {
     localStorage.setItem(STORAGE_KEY, name);
     nameInput.readOnly = true;
     showResult(data.success ? 'success' : 'fail', data.message);
+    if (!data.success && data.failPopup) {
+      showFailModal(data.message);
+    }
     await refreshStatus();
     if (!data.success && !data.alreadyRegistered) {
       submitBtn.textContent = '已参与';

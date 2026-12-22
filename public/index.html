@@ -28,6 +28,15 @@
     <p id="hint" class="hint">每个姓名仅可报名一次。剩余名额保存在服务器上，所有人看到的是同一份数据（约每 4 秒自动刷新）。</p>
     <div id="result" class="result hidden" role="status"></div>
   </main>
+
+  <div id="failModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="failModalTitle">
+    <div class="modal-mask"></div>
+    <div class="modal-panel">
+      <h2 id="failModalTitle">提示</h2>
+      <p id="failModalText"></p>
+      <button type="button" id="failModalOk" class="modal-btn">知道了</button>
+    </div>
+  </div>
   <script src="/app.js"></script>
 </body>
 </html>
