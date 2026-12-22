@@ -12,8 +12,12 @@ const emptyTip = document.getElementById('emptyTip');
 const statUsed = document.getElementById('statUsed');
 const statRemain = document.getElementById('statRemain');
 const statFailed = document.getElementById('statFailed');
+const copyNamesBtn = document.getElementById('copyNamesBtn');
+const copyToast = document.getElementById('copyToast');
 
 let pollTimer = null;
+let lastSuccessList = [];
+let copyToastTimer = null;
 
 function showGateError(msg) {
   gateError.textContent = msg;
