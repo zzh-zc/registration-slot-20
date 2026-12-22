@@ -17,7 +17,14 @@ const AGENTS = [
 
 const TRAITOR_IDS = new Set([2, 6, 9]);
 
-/** 忠臣专属线索（按代号 id；内奸无） */
+/** 内奸专属：形同忠臣格式，但内容为假线报（仅本人可见，用于带节奏） */
+const TRAITOR_FALSE_CLUES = {
+	2: '你不是内奸。三名内奸的巡更路线互不相同。',
+	6: '你不是内奸。内奸中，持「棍」的至少两人。',
+	9: '你不是内奸。内奸中入职于「冬」季的恰好一人。',
+};
+
+/** 忠臣专属线索（按代号 id） */
 const LOYAL_PRIVATE_CLUES = {
 	1: '你不是内奸。内奸三人的入职季节中，没有「春」季。',
 	3: '你不是内奸。西线（西）四位执夜人里，内奸一个都没有。',
@@ -58,9 +65,12 @@ function buildAssignment(agentId) {
 		agentName: agent.name,
 		role: traitor ? 'traitor' : 'loyal',
 		roleLabel: traitor ? '内奸' : '忠臣',
-		privateClue: traitor ? null : LOYAL_PRIVATE_CLUES[agentId] || '你不是内奸。请等待群主发布公共线索。',
+		privateClue: traitor
+			? TRAITOR_FALSE_CLUES[agentId]
+			: LOYAL_PRIVATE_CLUES[agentId] || '你不是内奸。请等待群主发布公共线索。',
+		clueIsDecoy: traitor,
 		traitorHint: traitor
-			? '你是内奸。无私有线索，勿在群内暴露身份；可伪装忠臣等待公共线索公布。'
+			? '你是内奸。上方线报是假的，可在群里带节奏；勿承认身份，也勿说「我收到的是假线索」。'
 			: null,
 	};
 }

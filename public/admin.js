@@ -64,7 +64,8 @@ function renderList(items) {
       row.agentCode && row.agentName ? `${row.agentCode}${row.agentName}` : '—';
     const role =
       row.gameRole === 'traitor' ? '内奸' : row.gameRole === 'loyal' ? '忠臣' : '—';
-    meta.textContent = `代号 ${code} · ${role}`;
+    const decoy = row.gameRole === 'traitor' ? ' · 假线报' : '';
+    meta.textContent = `代号 ${code} · ${role}${decoy}`;
     const timeSpan = document.createElement('span');
     timeSpan.className = 'time';
     timeSpan.textContent = formatTime(row.createdAt);

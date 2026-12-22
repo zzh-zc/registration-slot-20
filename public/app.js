@@ -47,11 +47,11 @@ function showGameModal(game) {
   gameRoleBadge.className = 'role-badge ' + (game.role === 'traitor' ? 'traitor' : 'loyal');
   gameAgentLine.textContent =
     '你的代号：' + game.agentCode + ' ' + game.agentName + '（' + (game.scenarioTitle || '686夜巡') + '）';
-  if (game.role === 'traitor') {
-    gameClueText.textContent = game.traitorHint || '你是内奸。无私有线索。';
-  } else {
-    gameClueText.textContent = game.privateClue || '暂无私有线索，请等待群主发布公共线索。';
+  let clueHtml = game.privateClue || '暂无线索，请等待群主发布公共线索。';
+  if (game.role === 'traitor' && game.traitorHint) {
+    clueHtml += '\n\n' + game.traitorHint;
   }
+  gameClueText.textContent = clueHtml;
   gameModal.classList.remove('hidden');
 }
 

@@ -119,7 +119,12 @@ function gamePayloadFromRow(row) {
 	}
 	return {
 		...base,
-		privateClue: row.game_role === 'loyal' ? row.private_clue : null,
+		privateClue: row.private_clue,
+		clueIsDecoy: row.game_role === 'traitor',
+		traitorHint:
+			row.game_role === 'traitor'
+				? '你是内奸。上方线报是假的，可在群里带节奏；勿承认身份，也勿说「我收到的是假线索」。'
+				: null,
 	};
 }
 
