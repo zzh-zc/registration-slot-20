@@ -6,6 +6,7 @@ const Database = require('better-sqlite3');
 const PORT = Number(process.env.PORT) || 3000;
 const TOTAL_SLOTS = Number(process.env.TOTAL_SLOTS) || 20;
 const SUCCESS_RATE = Number(process.env.SUCCESS_RATE) || 0.9;
+const STATS_TOKEN = process.env.STATS_TOKEN || 'changeme';
 const DB_PATH =
 	process.env.DB_PATH ||
 	path.join(process.env.VERCEL ? '/tmp' : __dirname, 'data', 'registrations.db');
@@ -39,6 +40,10 @@ const findByName = db.prepare(`SELECT name, status, message, created_at FROM reg
 const insertRegistration = db.prepare(
 	`INSERT INTO registrations (name, status, message) VALUES (?, ?, ?)`
 );
+const listSuccessRegistrations = db.prepare(
+	`SELECT name, created_at AS createdAt FROM registrations WHERE status = 'success' ORDER BY created_at ASC`
+);
+const countFailed = db.prepare(`SELECT COUNT(*) AS n FROM registrations WHERE status = 'failed'`);
 
 function migratePhoneColumnIfNeeded(database) {
 	const cols = database.prepare(`PRAGMA table_info(registrations)`).all();
@@ -81,6 +86,38 @@ function remainingSlots() {
 function rollSuccess() {
 	return Math.random() < SUCCESS_RATE;
 }
+
+function readStatsToken(req) {
+	const header = req.get('x-stats-token');
+	if (header && String(header).trim()) {
+		return String(header).trim();
+	}
+	const q = req.query && req.query.token;
+	if (q != null && String(q).trim()) {
+		return String(q).trim();
+	}
+	return null;
+}
+
+function isStatsAuthorized(req) {
+	const token = readStatsToken(req);
+	return token != null && token === STATS_TOKEN;
+}
+
+app.get('/api/stats', (req, res) => {
+	if (!isStatsAuthorized(req)) {
+		return res.status(401).json({ ok: false, message: '统计口令错误或未提供' });
+	}
+	const used = countSuccess.get().n;
+	res.json({
+		ok: true,
+		total: TOTAL_SLOTS,
+		used,
+		remaining: remainingSlots(),
+		failedAttempts: countFailed.get().n,
+		successList: listSuccessRegistrations.all(),
+	});
+});
 
 app.get('/api/status', (_req, res) => {
 	const used = countSuccess.get().n;

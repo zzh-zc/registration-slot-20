@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>报名统计</title>
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/h5.css" />
+  <link rel="stylesheet" href="/admin.css" />
+</head>
+<body>
+  <main class="page card admin-card">
+    <h1>报名统计</h1>
+    <p class="sub">仅组织者查看，口令在服务端环境变量 <code>STATS_TOKEN</code> 配置</p>
+
+    <section id="gate">
+      <label for="token">统计口令</label>
+      <input id="token" type="password" autocomplete="off" placeholder="请输入口令" />
+      <button type="button" id="loginBtn">查看名单</button>
+    </section>
+
+    <section id="dashboard" class="hidden">
+      <div class="stats-row">
+        <div class="stat-box">
+          <span class="stat-num" id="statUsed">0</span>
+          <span class="stat-label">报名成功</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-num" id="statRemain">0</span>
+          <span class="stat-label">剩余名额</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-num" id="statFailed">0</span>
+          <span class="stat-label">未成功人次</span>
+        </div>
+      </div>
+      <p class="refresh-hint">每 5 秒自动刷新 · <button type="button" class="link-btn" id="logoutBtn">退出</button></p>
+      <ol id="successList" class="name-list"></ol>
+      <p id="emptyTip" class="empty hidden">暂无成功报名</p>
+    </section>
+
+    <p id="gateError" class="gate-error hidden"></p>
+    <a class="nav-link" href="/">← 返回报名页</a>
+  </main>
+  <script src="/admin.js"></script>
+</body>
+</html>

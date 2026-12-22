@@ -24,6 +24,16 @@ npm start
 | `TOTAL_SLOTS` | 20 | 成功名额 |
 | `SUCCESS_RATE` | 0.9 | 成功概率 |
 | `DB_PATH` | `./data/registrations.db` | 数据库路径 |
+| `STATS_TOKEN` | `changeme` | 统计页口令（务必修改） |
+
+## 页面地址（H5，适合 App / 微信内打开）
+
+| 页面 | 路径 | 说明 |
+|------|------|------|
+| 报名 | `/` | 参与者填写姓名 |
+| 统计 | `/admin.html` | 组织者输入 `STATS_TOKEN` 查看成功名单与人数 |
+
+统计接口：`GET /api/stats`，请求头 `X-Stats-Token: 你的口令`。
 
 ## 线上仓库（已创建）
 

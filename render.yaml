@@ -12,6 +12,8 @@ services:
         value: "20"
       - key: SUCCESS_RATE
         value: "0.9"
+      - key: STATS_TOKEN
+        generateValue: true
     disk:
       name: registration-data
       mountPath: /opt/render/project/src/data
