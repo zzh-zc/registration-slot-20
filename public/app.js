@@ -7,6 +7,8 @@ const totalEl = document.getElementById('total');
 const meterFill = document.getElementById('meterFill');
 
 const STORAGE_KEY = 'registration_name_v1';
+const STATUS_POLL_MS = 4000;
+let hasLocalRegistration = false;
 
 function showResult(kind, text) {
   resultEl.classList.remove('hidden', 'success', 'fail', 'info');
@@ -15,13 +17,13 @@ function showResult(kind, text) {
 }
 
 async function refreshStatus() {
-  const res = await fetch('/api/status');
+  const res = await fetch(`/api/status?_=${Date.now()}`, { cache: 'no-store' });
   const data = await res.json();
   totalEl.textContent = data.total;
   remainingEl.textContent = data.remaining;
   const pct = data.total ? ((data.total - data.remaining) / data.total) * 100 : 0;
   meterFill.style.width = `${pct}%`;
-  if (data.full) {
+  if (data.full && !hasLocalRegistration) {
     submitBtn.disabled = true;
     submitBtn.textContent = '名额已满';
   }
@@ -32,6 +34,7 @@ async function lookupCachedName() {
   if (!cached) {
     return;
   }
+  hasLocalRegistration = true;
   nameInput.value = cached;
   nameInput.readOnly = true;
   submitBtn.disabled = true;
@@ -73,6 +76,7 @@ form.addEventListener('submit', async (e) => {
       submitBtn.disabled = false;
       return;
     }
+    hasLocalRegistration = true;
     localStorage.setItem(STORAGE_KEY, name);
     nameInput.readOnly = true;
     showResult(data.success ? 'success' : 'fail', data.message);
@@ -93,4 +97,7 @@ form.addEventListener('submit', async (e) => {
 refreshStatus().catch(() => {
   remainingEl.textContent = '?';
 });
+setInterval(() => {
+  refreshStatus().catch(() => {});
+}, STATUS_POLL_MS);
 lookupCachedName();
