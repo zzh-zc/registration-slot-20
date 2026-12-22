@@ -4,7 +4,7 @@ const path = require('path');
 const Database = require('better-sqlite3');
 
 const PORT = Number(process.env.PORT) || 3000;
-const TOTAL_SLOTS = Number(process.env.TOTAL_SLOTS) || 15;
+const TOTAL_SLOTS = Number(process.env.TOTAL_SLOTS) || 6;
 const SUCCESS_RATE = Number(process.env.SUCCESS_RATE) || 0.65;
 const FAIL_DRAW_MESSAGE = '报名失败，找686领鸡蛋';
 const STATS_TOKEN = process.env.STATS_TOKEN || 'changeme';
