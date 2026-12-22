@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>活动报名</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main class="card">
+    <h1>活动报名</h1>
+    <p class="sub">共 <strong id="total">20</strong> 个名额，报满即止</p>
+    <div class="meter">
+      <div class="meter-fill" id="meterFill"></div>
+    </div>
+    <p class="remain">剩余 <span id="remaining">—</span> 名</p>
+
+    <form id="form" autocomplete="tel">
+      <label for="phone">手机号</label>
+      <input id="phone" name="phone" type="tel" inputmode="numeric" maxlength="11" placeholder="请输入 11 位手机号" required />
+      <button type="submit" id="submitBtn">立即报名</button>
+    </form>
+
+    <p id="hint" class="hint">每个手机号仅可报名一次，结果以提交为准。</p>
+    <div id="result" class="result hidden" role="status"></div>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: registration-link
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: TOTAL_SLOTS
+        value: "20"
+      - key: SUCCESS_RATE
+        value: "0.9"
+    disk:
+      name: registration-data
+      mountPath: /opt/render/project/src/data
+      sizeGB: 1
