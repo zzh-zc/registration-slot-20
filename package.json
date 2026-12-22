@@ -2,7 +2,7 @@
   "name": "registration-link",
   "version": "1.0.0",
   "private": true,
-  "description": "20-slot registration with per-phone limit and 90/10 success rate",
+  "description": "20-slot registration with per-name limit and 90/10 success rate",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

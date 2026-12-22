@@ -59,23 +59,20 @@ function normalizeName(raw) {
 		return null;
 	}
 	const s = String(raw).trim().replace(/\s+/g, ' ');
-	if (s.length < 2 || s.length > 20) {
+	if (s.length < 1 || s.length > 20) {
 		return null;
 	}
-	if (!/^[\u4e00-\u9fa5a-zA-Z·]{2,20}$/.test(s)) {
+	if (!/[\u4e00-\u9fa5a-zA-Z0-9]/.test(s)) {
 		return null;
 	}
 	return s;
 }
 
 function resolveNameFromBody(body) {
-	if (!body || typeof body !== 'object') {
+	if (!body || typeof body !== 'object' || body.name == null) {
 		return null;
 	}
-	if (body.name != null) {
-		return normalizeName(body.name);
-	}
-	return normalizeName(body.phone);
+	return normalizeName(body.name);
 }
 
 function remainingSlots() {
@@ -136,7 +133,7 @@ app.post('/api/register', (req, res) => {
 		return res.status(400).json({
 			ok: false,
 			code: 'INVALID_NAME',
-			message: '请输入 2～20 个字的姓名（中文或英文）',
+			message: '请输入 1～20 个字的姓名',
 		});
 	}
 

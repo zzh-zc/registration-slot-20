@@ -7,6 +7,13 @@ const totalEl = document.getElementById('total');
 const meterFill = document.getElementById('meterFill');
 
 const STORAGE_KEY = 'registration_name_v1';
+const LEGACY_PHONE_STORAGE_KEY = 'registration_phone_v1';
+
+try {
+  localStorage.removeItem(LEGACY_PHONE_STORAGE_KEY);
+} catch {
+  /* ignore */
+}
 const STATUS_POLL_MS = 4000;
 let hasLocalRegistration = false;
 
@@ -64,6 +71,11 @@ form.addEventListener('submit', async (e) => {
   submitBtn.disabled = true;
   showResult('info', '提交中…');
   const name = nameInput.value.trim().replace(/\s+/g, ' ');
+  if (!name || name.length > 20) {
+    showResult('fail', '请输入 1～20 个字的姓名');
+    submitBtn.disabled = false;
+    return;
+  }
   try {
     const res = await fetch('/api/register', {
       method: 'POST',
